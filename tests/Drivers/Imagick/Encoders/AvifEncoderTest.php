@@ -12,6 +12,7 @@ use Intervention\Image\Tests\TestCase;
 
 /**
  * @requires extension imagick
+ * @covers \Intervention\Image\Encoders\AvifEncoder
  * @covers \Intervention\Image\Drivers\Imagick\Encoders\AvifEncoder
  */
 class AvifEncoderTest extends TestCase
