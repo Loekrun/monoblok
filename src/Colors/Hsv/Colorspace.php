@@ -4,6 +4,7 @@ namespace Intervention\Image\Colors\Hsv;
 
 use Intervention\Image\Colors\Cmyk\Color as CmykColor;
 use Intervention\Image\Colors\Rgb\Color as RgbColor;
+use Intervention\Image\Colors\Hsl\Color as HslColor;
 use Intervention\Image\Colors\Rgb\Colorspace as RgbColorspace;
 use Intervention\Image\Interfaces\ColorInterface;
 use Intervention\Image\Interfaces\ColorspaceInterface;
@@ -40,13 +41,14 @@ class Colorspace implements ColorspaceInterface
         return match (get_class($color)) {
             CmykColor::class => $this->importRgbColor($color->convertTo(RgbColorspace::class)),
             RgbColor::class => $this->importRgbColor($color),
+            HslColor::class => $this->importHslColor($color),
             default => $color,
         };
     }
 
     protected function importRgbColor(RgbColor $color): ColorInterface
     {
-        // percentage values of rgb channels
+        // normalized values of rgb channels
         $values = array_map(function ($channel) {
             return $channel->normalize();
         }, $color->channels());
@@ -61,6 +63,11 @@ class Colorspace implements ColorspaceInterface
 
         // calculate value
         $v = 100 * $max;
+
+        if ($chroma == 0) {
+            // greyscale color
+            return new Color(0, 0, intval(round($v)));
+        }
 
         // calculate saturation
         $s = 100 * ($chroma / $max);
@@ -78,5 +85,18 @@ class Colorspace implements ColorspaceInterface
             intval(round($s)),
             intval(round($v))
         );
+    }
+
+    protected function importHslColor(HslColor $color): ColorInterface
+    {
+        // normalized values of hsl channels
+        list($h, $s, $l) = array_map(function ($channel) {
+            return $channel->normalize();
+        }, $color->channels());
+
+        $v = $l + $s * min($l, 1 - $l);
+        $s = ($v == 0) ? 0 : 2 * (1 - $l / $v);
+
+        return $this->colorFromNormalized([$h, $s, $v]);
     }
 }
