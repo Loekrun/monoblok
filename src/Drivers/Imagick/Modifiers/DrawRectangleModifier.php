@@ -3,13 +3,12 @@
 namespace Intervention\Image\Drivers\Imagick\Modifiers;
 
 use ImagickDraw;
-use ImagickPixel;
 use Intervention\Image\Drivers\Abstract\Modifiers\AbstractDrawModifier;
-use Intervention\Image\Interfaces\ImageInterface;
-use Intervention\Image\Interfaces\ModifierInterface;
 use Intervention\Image\Drivers\Imagick\Color;
 use Intervention\Image\Exceptions\DecoderException;
-use Intervention\Image\Geometry\Rectangle;
+use Intervention\Image\Interfaces\ImageInterface;
+use Intervention\Image\Interfaces\ModifierInterface;
+use Intervention\Image\Interfaces\ColorInterface;
 
 class DrawRectangleModifier extends AbstractDrawModifier implements ModifierInterface
 {
@@ -17,18 +16,18 @@ class DrawRectangleModifier extends AbstractDrawModifier implements ModifierInte
     {
         // setup rectangle
         $drawing = new ImagickDraw();
-        $drawing->setFillColor($this->getBackgroundColor());
-        if ($this->rectangle()->hasBorder()) {
-            $drawing->setStrokeColor($this->getBorderColor());
-            $drawing->setStrokeWidth($this->rectangle()->getBorderSize());
+        $drawing->setFillColor($this->getBackgroundColor()->getPixel());
+        if ($this->drawable()->hasBorder()) {
+            $drawing->setStrokeColor($this->getBorderColor()->getPixel());
+            $drawing->setStrokeWidth($this->drawable()->getBorderSize());
         }
 
         // build rectangle
         $drawing->rectangle(
             $this->position->getX(),
             $this->position->getY(),
-            $this->position->getX() + $this->rectangle()->bottomRightPoint()->getX(),
-            $this->position->getY() + $this->rectangle()->bottomRightPoint()->getY()
+            $this->position->getX() + $this->drawable()->bottomRightPoint()->getX(),
+            $this->position->getY() + $this->drawable()->bottomRightPoint()->getY()
         );
 
         $image->eachFrame(function ($frame) use ($drawing) {
@@ -38,39 +37,23 @@ class DrawRectangleModifier extends AbstractDrawModifier implements ModifierInte
         return $image;
     }
 
-    private function rectangle(): Rectangle
+    protected function getBackgroundColor(): ColorInterface
     {
-        return $this->drawable;
-    }
-
-    private function getBackgroundColor(): ImagickPixel
-    {
-        try {
-            $color = $this->handleInput($this->rectangle()->getBackgroundColor());
-        } catch (DecoderException $e) {
-            $color = null;
-        }
-
-        return $this->filterImagickPixel($color);
-    }
-
-    private function getBorderColor(): ImagickPixel
-    {
-        try {
-            $color = $this->handleInput($this->rectangle()->getBorderColor());
-        } catch (DecoderException $e) {
-            $color = null;
-        }
-        
-        return $this->filterImagickPixel($color);
-    }
-    
-    private function filterImagickPixel($color): ImagickPixel
-    {
+        $color = parent::getBackgroundColor();
         if (!is_a($color, Color::class)) {
-            return new ImagickPixel('transparent');
+            throw new DecoderException('Unable to decode background color.');
         }
 
-        return $color->getPixel();
+        return $color;
+    }
+
+    protected function getBorderColor(): ColorInterface
+    {
+        $color = parent::getBorderColor();
+        if (!is_a($color, Color::class)) {
+            throw new DecoderException('Unable to decode border color.');
+        }
+
+        return $color;
     }
 }
