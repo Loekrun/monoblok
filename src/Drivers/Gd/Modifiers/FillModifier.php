@@ -2,30 +2,33 @@
 
 namespace Intervention\Image\Drivers\Gd\Modifiers;
 
+use Intervention\Image\Drivers\Gd\InputHandler;
 use Intervention\Image\Interfaces\FrameInterface;
 use Intervention\Image\Interfaces\ImageInterface;
 use Intervention\Image\Interfaces\ModifierInterface;
 
 class FillModifier implements ModifierInterface
 {
-    public function __construct($filling, int $x, int $y)
+    public function __construct($filling, ?int $x = null, ?int $y = null)
     {
         $this->filling = $filling;
     }
 
     public function apply(ImageInterface $image): ImageInterface
     {
+        $width = $image->getWidth();
+        $height = $image->getHeight();
+        $filling = $this->getApplicableFilling();
+
         foreach ($image as $frame) {
-            $this->blurFrame($frame);
+            imagefilledrectangle($frame->getCore(), 0, 0, $width - 1, $height - 1, $filling);
         }
 
         return $image;
     }
 
-    protected function blurFrame(FrameInterface $frame): void
+    protected function getApplicableFilling()
     {
-        for ($i = 0; $i < $this->amount; $i++) {
-            imagefilter($frame->getCore(), IMG_FILTER_GAUSSIAN_BLUR);
-        }
+        return (new InputHandler())->handle($this->filling);
     }
 }
